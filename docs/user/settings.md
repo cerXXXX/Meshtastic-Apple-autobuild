@@ -49,7 +49,7 @@ The Configure picker lists live nodes from the current node database, with favor
 | Modem Preset | Speed/range trade-off. Which preset to use depends on your region — on firmware 2.8+ the list is filtered to those legal there, and the recommended one differs by region (see below). |
 | Bandwidth | Available under **Advanced** when **Use Preset** is off. The protobuf default value of 0 is shown as its effective firmware value: 250 kHz in sub-GHz regions and 812.5 kHz in the 2.4 GHz region. Choices are filtered for the selected region and connected radio. If a stored nonzero bandwidth is unsupported, the app shows a warning and prevents saving until you select a supported value. |
 | Hop Limit | The number of times a message is repeated by other nodes. Higher values increase range but also mesh traffic. |
-| Frequency Slot | Fine-tune the exact frequency within your region. |
+| Frequency Slot | Fine-tune the exact frequency within your region. Changing the region, preset or bandwidth sets it back to the default, since the same slot number is a different frequency after the change. |
 | Frequency Override | Use a specific frequency in MHz instead of the calculated slot. The LoRa and Licensed Operator settings show the stored frequency without rounding it. |
 
 On firmware **2.8.0 or later**, the radio tells the app which modem presets are legal in each region. When you pick a region, the Presets list narrows to the compatible set, and if your current preset isn't allowed there the app switches you to the region's recommended preset: **Long Turbo** in the US, the region's default elsewhere. Setting the region to **US** on a newly flashed node moves the stock **Long Fast** preset to **Long Turbo** — Long Fast's bandwidth is not US-compliant — while a deliberately chosen preset that is legal in the US is kept. Amateur (ham) bands such as the Tiny and Narrow presets are marked **licensed** — the app shows a warning, and you should enable **Licensed Operator** (and set your call sign) in **User** config before transmitting. On older firmware the full preset list is shown unchanged.
@@ -68,7 +68,7 @@ When sharing channels, the share screen shows a QR code and link, and — on iPh
 
 ### Security
 
-Configure PKI (Public Key Infrastructure) encryption for direct messages. Requires firmware 2.5+.
+Configure PKI (Public Key Infrastructure) encryption for direct messages. Requires firmware 2.5+. This section also holds the serial output and debug log streaming switches.
 
 #### Packet Authenticity
 
@@ -115,7 +115,7 @@ BLE radio settings including PIN mode and power saving. Changes apply on next ra
 
 ### Device
 
-Device role, serial output, debug log streaming, and node info broadcast interval.
+Device role, rebroadcast mode, node info broadcast interval, button and LED options, time zone, and GPIO pins. Serial output and debug log streaming are under [Security](#security).
 
 The **Repeater** role is deprecated and can no longer be selected for new configurations. If a node is still set to Repeater it is shown as "Repeater (Deprecated)" with a reminder to switch it to a Router-based role (Router or Router Late).
 
