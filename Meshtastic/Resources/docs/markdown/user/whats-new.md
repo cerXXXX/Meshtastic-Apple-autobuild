@@ -9,12 +9,24 @@ nav_order: 0
 Recent user-facing changes from roughly the last 12 months. Newest at the top.
 
 <!-- INDEX_WHATS_NEW_START -->
+**Dec 2026** — [Firmware Updates](firmware.md#over-bluetooth) — Many nRF52 radios can upgrade to the Meshtastic bootloader over Bluetooth, no cable needed, with **Update Bootloader - Bluetooth**.
+
+**Dec 2026** — [Firmware Updates](firmware.md) — nRF52 updates warn about an outdated bootloader before starting, and a Bluetooth update that fails to start offers **Update over USB Instead** when the release has a `.uf2` build for the radio.
+
+**Dec 2026** — [Firmware Updates](firmware.md) — ESP32 updates over Wi-Fi retry the connection to the radio instead of failing on the first refusal, and find the radio again if it comes back at a new address.
+
+**Dec 2026** — [Firmware Updates](firmware.md) — ESP32 Bluetooth updates keep looking for the radio for up to a few minutes after it restarts into update mode, and **Try Again** now reconnects to the radio first so the update can start over.
+
+**Dec 2026** — [Firmware Updates](firmware.md) — An nRF52 Bluetooth update that can't find the radio after it restarts into its bootloader now waits longer and tries again on its own, instead of failing.
+
 **Dec 2026** — [Settings](settings.md#lora) — Changing the region, preset or bandwidth sets the frequency slot back to the default, so the radio is never left on a slot the new setting doesn't have.
 
 <!-- Add new entries at the top. Format:
 **Month YYYY** — [Page title](relative/path.md) — One sentence describing what changed or why it matters.
 Show roughly the last 12 months of changes; archive entries older than a year by removing them.
 -->
+**Dec 2026** — [Nodes](nodes.md#print-a-contact-as-a-name-tag) — The connected radio can print a Scan to Connect label for its case: scanning it opens the connect prompt on another phone, with the pairing PIN when a Bluetooth radio uses a fixed one.
+
 **Dec 2026** — [Nodes](nodes.md#print-a-contact-as-a-name-tag) — Name tags and channel labels also print on a Niimbot B1, on 50 × 30 mm labels.
 
 **Nov 2026** — [Getting Started](getting-started.md#step-3-set-up-your-radio) — Once a radio has a region, the rows on the Connect screen and in Settings read **Edit Radio Settings** instead of **Set Up Radio**, and open the same steps.
