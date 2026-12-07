@@ -72,8 +72,8 @@ struct NodeDetail: View {
 	@State private var showingShareContactQR = false
 	@State private var deviceModelFullScreen: DeviceModelFullScreenRequest?
 	@State private var deviceModelInSpace: DeviceModelFullScreenRequest?
-	/// Pushed by a tap on the node's Telemetry widget.
-	@State private var showingEnvironmentLog = false
+	/// Pushed by a tap on the node's Telemetry widget; a link to the plain details closes it.
+	@State private var widgetLog: NodeMetricsLog?
 
 	init(node: NodeInfoEntity, nodeNum: Int64, showMapLink: Bool = true) {
 		self.node = node
@@ -176,16 +176,31 @@ struct NodeDetail: View {
 							guard notification.object as? Int64 == nodeNum else { return }
 							refreshNodeSummary()
 						}
+						.task(id: latestAirQualityMetrics != nil) {
+							// The NowCast moves at each clock hour even with no new reading, so recompute it then.
+							guard latestAirQualityMetrics != nil else { return }
+							while !Task.isCancelled {
+								let now = Date()
+								let wait = EPAAirQuality.nextHourBoundary(after: now).timeIntervalSince(now) + 1
+								try? await Task.sleep(for: .seconds(wait))
+								guard !Task.isCancelled, node.modelContext != nil, !node.isDeleted else { return }
+								airQualityNowCastAQI = node.airQualityNowCastAQI
+							}
+						}
 						.contentMargins(.top, 0, for: .scrollContent)
 					.navigationTitle(String((currentUser?.displayLongName ?? "Unknown".localized).addingVariationSelectors))
 					.navigationBarTitleDisplayMode(.inline)
-					.navigationDestination(isPresented: $showingEnvironmentLog) {
-						EnvironmentMetricsLog(node: node)
+					.navigationDestination(item: $widgetLog) { log in
+						switch log {
+						case .environment: EnvironmentMetricsLog(node: node)
+						case .airQuality: AirQualityMetricsLog(node: node)
+						case .power: PowerMetricsLog(node: node)
+						}
 					}
-					.onChange(of: router.environmentLogNodeNum, initial: true) { _, num in
-						guard num == nodeNum else { return }
-						router.environmentLogNodeNum = nil
-						showingEnvironmentLog = true
+					.onChange(of: router.metricsLogRequest, initial: true) { _, request in
+						guard let request, request.nodeNum == nodeNum else { return }
+						router.metricsLogRequest = nil
+						widgetLog = request.log
 					}
 					.id(displayNameRefresh)
 			}
@@ -698,12 +713,14 @@ struct NodeDetail: View {
 	@ViewBuilder
 	private var airQualitySection: some View {
 		if let metrics = latestAirQualityMetrics,
-		   metrics.pm25Standard != nil || metrics.pm10Standard != nil || metrics.pm100Standard != nil || metrics.co2 != nil {
+		   metrics.pm25Standard != nil || metrics.pm10Standard != nil || metrics.pm100Standard != nil || metrics.co2 != nil
+		   || metrics.vocIndex != nil || metrics.noxIndex != nil {
 			Section("Air Quality") {
 				VStack {
-					// design#54: once ~12h of PM2.5 history exists, headline the NowCast-derived EPA AQI
-					// gauge above the raw particulate-matter readings (µg/m³). Without enough history the
-					// gauge is omitted and only the raw readings show — never a misleading instantaneous AQI.
+					// design#54: once PM2.5 readings exist in 2 of the last 3 hours, headline the NowCast-derived
+					// EPA AQI gauge above the raw particulate-matter readings (µg/m³). Without that the gauge is
+					// omitted and only the raw readings show — never a misleading instantaneous AQI. The value is
+					// recomputed on new readings and at the top of each hour, so it goes away as readings age.
 					if let aqi = airQualityNowCastAQI {
 						AirQualityIndex(aqi: aqi, displayMode: .gradient)
 							.padding(.vertical)
@@ -720,6 +737,12 @@ struct NodeDetail: View {
 						}
 						if let co2 = metrics.co2 {
 							Co2CompactWidget(ppm: co2)
+						}
+						if let voc = metrics.vocIndex {
+							VocIndexReading(index: voc)
+						}
+						if let nox = metrics.noxIndex {
+							ReadingCompactWidget(systemImage: "aqi.medium", title: "NOx", value: nox.formatted(.number.precision(.fractionLength(0))))
 						}
 					}
 					.padding(.bottom)

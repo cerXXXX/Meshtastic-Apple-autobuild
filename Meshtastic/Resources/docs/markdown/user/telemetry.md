@@ -2,6 +2,7 @@
 title: Telemetry & Sensors
 parent: User Guide
 nav_order: 8
+keywords: noise
 ---
 
 # Telemetry & Sensors
@@ -15,7 +16,7 @@ Meshtastic nodes can report sensor data across the mesh, giving you visibility i
 | Device Metrics | Battery level, battery voltage, channel utilisation, airtime fraction |
 | Local Stats | Packets received/transmitted, relayed packets, duplicate packets, bad receives, node counts, noise floor |
 | Environment | Temperature (°C/°F), relative humidity (%), barometric pressure (hPa) |
-| Air Quality | PM1.0, PM2.5, PM10 particulate counts (µg/m³), CO2 (ppm) |
+| Air Quality | PM1.0, PM2.5, PM10 particulate counts (µg/m³), CO2 (ppm), VOC and NOx index |
 | Power | Voltage and current readings from power monitoring sensors, up to eight channels |
 
 ### Device Metrics
@@ -38,7 +39,11 @@ Noise floor readings are shown in dBm when available. They can change quickly an
 
 ![IAQ Scale](../assets/screenshots/iaqScale.png)
 
-The Indoor Air Quality scale shows category bands from Excellent (green) through Hazardous (maroon). The app supports multiple display modes for air quality readings:
+The Indoor Air Quality scale shows category bands from Excellent (green) through Hazardous (maroon). Tap the IAQ gauge in node details to see it.
+
+![AQI Scale](../assets/screenshots/aqiScale.png)
+
+The air quality index (AQI) scale shows the US EPA categories, from Good (green) through Hazardous (maroon). Tap the AQI gauge in node details to see it. The app supports multiple display modes for air quality readings:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/aqi_all_modes_dark.png" />

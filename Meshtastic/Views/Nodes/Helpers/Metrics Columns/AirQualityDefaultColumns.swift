@@ -35,6 +35,11 @@ private func pmColumn(id: String, keyPath: KeyPath<TelemetryEntity, UInt32?>, na
 // This is the default configuration used by the AirQualityMetricsLog view for the table
 extension MetricsColumnList {
 	static var airQualityDefaultColumns: MetricsColumnList {
+		airQualityDefaultColumns(aqi: AirQualityAQIValues())
+	}
+
+	/// `aqi` holds the NowCast AQI for each reading; the log shares it with the chart series.
+	static func airQualityDefaultColumns(aqi: AirQualityAQIValues) -> MetricsColumnList {
 		MetricsColumnList(persistenceKey: "airQuality", columns: [
 			pmColumn(id: "pm25Standard", keyPath: \.pm25Standard, name: "PM2.5 (Standard)", abbreviatedName: "PM2.5"),
 			pmColumn(id: "pm10Standard", keyPath: \.pm10Standard, name: "PM1.0 (Standard)", abbreviatedName: "PM1.0"),
@@ -42,6 +47,20 @@ extension MetricsColumnList {
 			pmColumn(id: "pm25Environmental", keyPath: \.pm25Environmental, name: "PM2.5 (Environmental)", abbreviatedName: "PM2.5 Env", visible: false),
 			pmColumn(id: "pm10Environmental", keyPath: \.pm10Environmental, name: "PM1.0 (Environmental)", abbreviatedName: "PM1.0 Env", visible: false),
 			pmColumn(id: "pm100Environmental", keyPath: \.pm100Environmental, name: "PM10 (Environmental)", abbreviatedName: "PM10 Env", visible: false),
+			MetricsTableColumn(
+				id: "aqi",
+				value: { aqi.value(for: $0) },
+				name: "AQI (NowCast)",
+				abbreviatedName: "AQI",
+				minWidth: 30, maxWidth: 60,
+				tableBody: { _, value in
+					if let value {
+						// Tapping it shows the AQI legend, as the IAQ column does.
+						AirQualityIndex(aqi: value, displayMode: .dot)
+					} else {
+						Text(verbatim: Constants.nilValueIndicator)
+					}
+				}),
 			MetricsTableColumn(
 				id: "co2",
 				keyPath: \.co2,
@@ -65,6 +84,30 @@ extension MetricsColumnList {
 					} else {
 						Text(verbatim: Constants.nilValueIndicator)
 					}
+				}),
+
+			MetricsTableColumn(
+				id: "vocIndex",
+				keyPath: \.vocIndex,
+				name: "VOC Index",
+				abbreviatedName: "VOC",
+				minWidth: 30, maxWidth: 60,
+				tableBody: { _, voc in
+					if let voc {
+						// Tapping it shows the VOC legend, as the AQI and IAQ columns do.
+						VocIndexReading(index: voc, style: .dot)
+					} else {
+						Text(verbatim: Constants.nilValueIndicator)
+					}
+				}),
+			MetricsTableColumn(
+				id: "noxIndex",
+				keyPath: \.noxIndex,
+				name: "NOx Index",
+				abbreviatedName: "NOx",
+				minWidth: 30, maxWidth: 60,
+				tableBody: { _, nox in
+					Text(nox.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? Constants.nilValueIndicator)
 				}),
 
 			// Timestamp Series Configuration -- for use in table only

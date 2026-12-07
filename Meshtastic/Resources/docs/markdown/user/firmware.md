@@ -18,6 +18,8 @@ Opening the screen fetches the release list and the hardware catalog. Previously
 
 Neither fetch is rate limited, because both are cached: opening the screen repeatedly is served from the cache or answered with an empty "not modified" reply rather than downloading the lists again.
 
+Firmware, bootloader and factory erase downloads are tried up to three times when the connection drops, times out or the server reports a temporary error, a few seconds apart. A file the server doesn't have is not retried.
+
 **More Info**, at the bottom of the card, opens to show the radio's PlatformIO target, processor architecture and intended LoRa region. A warning about the region shows under the card even while it's closed.
 
 Images for supported hardware ship with the app, so the picture appears even without an internet connection. A radio reporting a specialized firmware target with its own artwork gets that artwork; otherwise the app shows the base hardware image. If no image is available for your hardware, the screen leaves the picture out instead of showing an empty space.
@@ -54,6 +56,8 @@ On an nRF52 radio still on its factory bootloader, or one older than 2.6.0, a Bl
 If a Bluetooth update of a release from the list fails before any firmware has gone across, and that release has a `.uf2` build for the radio, the screen also offers **Update over USB Instead**. It downloads the `.uf2` if it isn't already downloaded and opens the USB steps: put the radio in update mode, then save the file onto its drive. A firmware file you picked yourself has no `.uf2` to fall back to, so the button doesn't appear for it.
 
 If an nRF52 Bluetooth update loses the radio partway, the app starts it over, up to three times. Bootloader 2.6.0 and later accept the fresh start. The same happens when the app can't find the radio after it restarts into its bootloader, for up to five minutes: the app looks again for the bootloader, which may have come up late, and if it doesn't answer, goes back to the radio's firmware, which restarts it into the bootloader again. If it still fails, **Try Again** goes back to the radio's bootloader if the app found it, and otherwise to the radio's firmware.
+
+On Apple Vision Pro, nRF52 radios can't be updated over Bluetooth, and **Update Bootloader - Bluetooth** isn't shown. Vision Pro only connects to radios without a PIN, and an nRF52 radio connected that way restarts into update mode but the update never starts. The update screen says to update from an iPhone, iPad or Mac instead. ESP32 updates work as usual.
 
 The screen offers the **Web Flasher** instead of an update when the phone can't do it: an ESP32 radio running firmware older than 2.7.18, or a radio the app isn't connected to over Bluetooth or Wi-Fi.
 
