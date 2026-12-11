@@ -48,6 +48,10 @@ struct ContentView: View {
 	/// copied here so the alert has real @State to bind to.
 	@State private var connectLink: ConnectLink?
 	@State private var isShowingConnectLink = false
+	@Environment(\.scenePhase) private var scenePhase
+	@ObservedObject private var appUpdates = AppUpdateChecker.shared
+	/// The newer App Store version the update sheet is showing.
+	@State private var appUpdateRelease: AppStoreRelease?
 
 	init(appState: AppState, router: Router) {
 		self.appState = appState
@@ -55,40 +59,13 @@ struct ContentView: View {
 	}
 
 	var body: some View {
-		gatedContent
-			// Every toggle in the app uses the accent color, not the system green. A toggle
-			// style rather than .tint, which would also turn destructive buttons blue.
-			.toggleStyle(SwitchToggleStyle(tint: .accentColor))
-			.sheet(
-				isPresented: $isShowingDeviceOnboardingFlow,
-				onDismiss: {
-					UserDefaults.firstLaunch = false
-					accessoryManager.startDiscovery()
-				}, content: {
-					DeviceOnboarding()
-				}
-			)
-			.hostedSheet(item: $radioSetupRequest) { request in
-				RadioSetupFlow(nodeNum: request.nodeNum)
-					.environmentObject(accessoryManager)
-			}
-			.environment(\.openRadioSetup) { nodeNum in
-				openRadioSetup(nodeNum: nodeNum)
-			}
-			// The covers get their environment objects by hand. On Mac Catalyst the cover's
-			// content can be built without them, and the first @EnvironmentObject read trapped
-			// in the firmware gate's header on every launch with an old-firmware radio (#2846).
-			.fullScreenCover(isPresented: $isShowingLockdownGate) {
-				LockdownSheet()
-					.trackScreen(.lockdown)
-					.environmentObject(accessoryManager)
-					.environmentObject(lockdown)
-			}
-			.fullScreenCover(isPresented: $isShowingFirmwareGate) {
-				FirmwareUpdateGate()
-					.environmentObject(accessoryManager)
-					.environmentObject(MeshtasticAPI.shared)
-			}
+		appUpdateTriggers(watchingState)
+	}
+
+	/// The presentations plus what opens and closes them, split out of `body` so the
+	/// compiler can type-check it in time.
+	private var watchingState: some View {
+		presentations
 			.onAppear {
 				// Trust the first-launch flag only when this process can actually read it. Launched
 				// in the background before the phone's first unlock (Bluetooth state restoration
@@ -110,10 +87,18 @@ struct ContentView: View {
 				// user interaction (fullScreenCover has no interactive dismiss and
 				// LockdownSheet exposes no dismiss control), so this is the only path
 				// that shows or hides it.
+				if active, appUpdateRelease != nil {
+					appUpdateRelease = nil
+					return
+				}
 				isShowingLockdownGate = active
 			}
 			.onChange(of: accessoryManager.firmwareUpdateRequired) { _, required in
 				// Same rule as the lockdown gate: only the manager's state opens or closes it.
+				if required, appUpdateRelease != nil {
+					appUpdateRelease = nil
+					return
+				}
 				isShowingFirmwareGate = required
 			}
 			.onChange(of: UserDefaults.showDeviceOnboarding) {_, newValue in
@@ -162,12 +147,79 @@ struct ContentView: View {
 			}
 	}
 
+	/// The sheets and covers.
+	private var presentations: some View {
+		gatedContent
+			// Every toggle in the app uses the accent color, not the system green. A toggle
+			// style rather than .tint, which would also turn destructive buttons blue.
+			.toggleStyle(SwitchToggleStyle(tint: .accentColor))
+			.sheet(
+				isPresented: $isShowingDeviceOnboardingFlow,
+				onDismiss: {
+					UserDefaults.firstLaunch = false
+					accessoryManager.startDiscovery()
+				}, content: {
+					DeviceOnboarding()
+				}
+			)
+			// A gate that came up while the update sheet was open was held back until it closed,
+			// since a cover can't open over the sheet. So were the radio setup flow and connect links.
+			.hostedSheet(item: $appUpdateRelease, onDismiss: {
+				isShowingLockdownGate = isLockdownGateActive
+				isShowingFirmwareGate = accessoryManager.firmwareUpdateRequired
+				presentRadioSetupIfNeeded()
+				presentConnectLinkIfReady()
+			}) { release in
+				AppUpdateSheet(release: release)
+			}
+			.hostedSheet(item: $radioSetupRequest) { request in
+				RadioSetupFlow(nodeNum: request.nodeNum)
+					.environmentObject(accessoryManager)
+			}
+			.environment(\.openRadioSetup) { nodeNum in
+				openRadioSetup(nodeNum: nodeNum)
+			}
+			// The covers get their environment objects by hand. On Mac Catalyst the cover's
+			// content can be built without them, and the first @EnvironmentObject read trapped
+			// in the firmware gate's header on every launch with an old-firmware radio (#2846).
+			.fullScreenCover(isPresented: $isShowingLockdownGate) {
+				LockdownSheet()
+					.trackScreen(.lockdown)
+					.environmentObject(accessoryManager)
+					.environmentObject(lockdown)
+			}
+			.fullScreenCover(isPresented: $isShowingFirmwareGate) {
+				FirmwareUpdateGate()
+					.environmentObject(accessoryManager)
+					.environmentObject(MeshtasticAPI.shared)
+			}
+	}
+
+	/// Opens the update sheet when the last thing in its way closes, and checks the App Store
+	/// when the app comes to the foreground.
+	private func appUpdateTriggers(_ content: some View) -> some View {
+		content
+			.onChange(of: appUpdates.available) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: isShowingDeviceOnboardingFlow) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: isShowingLockdownGate) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: isShowingFirmwareGate) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: radioSetupRequest == nil) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: isShowingConnectLink) { _, _ in presentAppUpdateIfReady() }
+			.onChange(of: scenePhase) { _, phase in
+				if phase == .active { Task { await appUpdates.checkIfDue() } }
+			}
+			.task {
+				presentAppUpdateIfReady()
+				await appUpdates.checkIfDue()
+			}
+	}
+
 	// MARK: - Connect links
 
 	/// Asks about a connect link once the first-launch flow, which also asks for Bluetooth, is
 	/// closed. A link that came in during it waits in the router until then.
 	private func presentConnectLinkIfReady() {
-		guard !isShowingDeviceOnboardingFlow, !isShowingConnectLink, let link = router.connectLinkRequest else { return }
+		guard !isShowingDeviceOnboardingFlow, !isShowingConnectLink, appUpdateRelease == nil, let link = router.connectLinkRequest else { return }
 		router.connectLinkRequest = nil
 		connectLink = link
 		isShowingConnectLink = true
@@ -198,6 +250,19 @@ struct ContentView: View {
 		}
 	}
 
+	// MARK: - App update
+
+	/// Shows the update sheet once per App Store version, when nothing else is open.
+	private func presentAppUpdateIfReady() {
+		guard let release = appUpdates.available,
+			  release.version != UserDefaults.appUpdateShownVersion || AppUpdateChecker.isSimulatingUpdate,
+			  appUpdateRelease == nil, radioSetupRequest == nil, !isShowingConnectLink,
+			  !isShowingDeviceOnboardingFlow, !isShowingLockdownGate, !isShowingFirmwareGate,
+			  !appState.isDatabaseResetting else { return }
+		UserDefaults.appUpdateShownVersion = release.version
+		appUpdateRelease = release
+	}
+
 	// MARK: - Radio setup
 
 	/// Opens the radio setup flow on its own, once per radio, when the connected radio has no
@@ -205,7 +270,7 @@ struct ContentView: View {
 	/// flow opens, so one the user closes, or the app loses, never comes back by itself; the
 	/// Set Up Radio rows on Connect and Settings open it any time.
 	private func presentRadioSetupIfNeeded() {
-		guard radioSetupRequest == nil, let nodeNum = accessoryManager.activeDeviceNum else { return }
+		guard radioSetupRequest == nil, appUpdateRelease == nil, let nodeNum = accessoryManager.activeDeviceNum else { return }
 		let trigger = RadioSetupTrigger(
 			nodeNum: nodeNum,
 			regionCode: accessoryManager.connectedLoRaRegionCode,
