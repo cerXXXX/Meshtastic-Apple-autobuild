@@ -29,6 +29,8 @@ Bluetooth, IAQ, ATAK, WinTAK, mPWRD-OS, iOS, macOS, CarPlay, SiriKit.
 |---|---|
 | de | Informal, du-form |
 | pt-BR | Informal, você, matching the Brazilian Meshtastic community |
+| pt-PT | Formal European Portuguese, as in Apple's pt-PT UI ("Introduza", not "você"). Don't copy the pt-BR strings |
+| nl | Informal, je and jouw, as Apple's Dutch UI and the Meshtastic Android Dutch translation do |
 | ko | Formal 합쇼체 |
 | es, fr, it, ja, tr, zh-Hans, zh-Hant, zh-Hant-TW | Professional, siz-form in Turkish |
 | pl | Informal, ty-form, matching the Meshtastic Android Polish translation |
@@ -48,6 +50,26 @@ Bluetooth, IAQ, ATAK, WinTAK, mPWRD-OS, iOS, macOS, CarPlay, SiriKit.
 | es | preset | preajuste |
 | es | traceroute | rastreo de ruta |
 | es | modem preset names | Kept in English |
+| nl | node, nodes | node, nodes |
+| nl | device | apparaat |
+| nl | channel | kanaal |
+| nl | settings | Instellingen |
+| nl | connect, disconnect | verbinding maken, verbinding verbreken |
+| nl | hop, hops | sprong, sprongen |
+| nl | traceroute | traceroute |
+| nl | preset | voorinstelling; modem preset names kept in English |
+| nl | device roles (CLIENT, ROUTER…) | Kept in English |
+| nl | beacon, bootloader | Kept in English |
+| nl | Connect (tab) | Verbinden |
+| nl | log, logs | logboek |
+| nl | Range Test | Bereiktest |
+| nl | Canned Messages | Standaardberichten |
+| nl | backup | reservekopie |
+| nl | airtime | zendtijd |
+| nl | Local Mesh Discovery | Lokale meshdetectie |
+| nl | licensed (ham) mode | zendamateurmodus |
+| nl | Live Activity | Live Activity (kept, as in the existing strings) |
+| nl | buttons | imperative: "Annuleer", "Bewaar", "Verstuur" |
 | pl | hop, hops | skok, skoki |
 | pl | beacon | beacon (kept in English) |
 | pl | preset, modem preset names | preset, names kept in English |
@@ -68,6 +90,24 @@ Bluetooth, IAQ, ATAK, WinTAK, mPWRD-OS, iOS, macOS, CarPlay, SiriKit.
 | pl | Live Activity | Aktywność na żywo |
 | pl | Points of Interest | Ciekawe miejsca |
 | pl | firmware update | aktualizacja oprogramowania |
+| pt-PT | settings | Definições |
+| pt-PT | screen | ecrã (not tela) |
+| pt-PT | file | ficheiro (not arquivo) |
+| pt-PT | download | transferir (not baixar) |
+| pt-PT | user | utilizador (not usuário) |
+| pt-PT | node, nodes | nó, nós |
+| pt-PT | modem preset names, device roles | Kept in English |
+| pt-PT | preset | predefinição ("Predefinido" for default) |
+| pt-PT | role | função |
+| pt-PT | broadcast | difusão, difundir |
+| pt-PT | traceroute | rastreio de rota |
+| pt-PT | hop | salto |
+| pt-PT | duty cycle | ciclo de trabalho |
+| pt-PT | connect, connection | ligar, ligação |
+| pt-PT | passphrase | frase-passe |
+| pt-PT | host | anfitrião |
+| pt-PT | beacon, bootloader | Kept in English |
+| pt-PT | quoted UI names | «Guardar», not “Guardar” |
 | tr | notifications | Bildirimler (Apple platform term) |
 | tr | node, nodes | düğüm, düğümler |
 | tr | hop, hops | atlama, atlamalar |
